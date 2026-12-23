@@ -92,7 +92,7 @@ export function floodlight(b, x, z, s, col = '#c8372c') {
 
 /** Loose wool standing up from the felt. Placed on a world grid around the view, so it never swims. */
 export class Nap {
-  constructor(a, b, strip, n = 230, d = 156) {
+  constructor(a, b, strip, n = 246, d = Math.ceil((FIELD.hz * 2) / 0.105) + 4) {
     const cell = 0.105, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 0, 1, 0]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.instanceCount = n * d; this.x = { value: 0 };
     const m = patch(new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), { uniforms: { uNX: this.x, uCA: { value: new THREE.Color(a) }, uCB: { value: new THREE.Color(b) } }, vertPars: `uniform float uNX; uniform vec3 uCA, uCB; varying vec3 vNap; float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }`,
       position: `{ float id=float(gl_InstanceID), col=mod(id,${n}.), row=floor(id/${n}.); vec2 c=vec2(floor(uNX/${cell})+col-${n / 2}., row-${d / 2}.); float r1=h21(c), r2=h21(c+17.3), r3=h21(c+51.7), r4=h21(c+93.1); vec2 p=(c+vec2(r1,r2))*${cell}; float edge=step(abs(p.x),${(FIELD.hx - 0.05).toFixed(2)})*step(abs(p.y),${(FIELD.hz - 0.05).toFixed(2)})*step(abs(p.x)+abs(p.y),${(FIELD.hx + FIELD.hz - FIELD.cut - 0.1).toFixed(2)});

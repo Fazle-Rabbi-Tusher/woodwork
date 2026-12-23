@@ -40,7 +40,7 @@ export class Player {
   /** Feet can only push so hard: less at speed, more on grippy ground. */
   run(dt, own, match) {
     const top = this.top(own), grip = 0.62 + 0.38 * clamp(PHY.surf.mu / 0.55, 0.5, 1.25); let tx = this.wx * top, tz = this.wz * top, dx = tx - this.vx, dz = tz - this.vz; const dv = hyp(dx, dz), sp = this.speed;
-    if (dv > 1e-4) { const along = sp > 0.3 ? (dx * this.vx + dz * this.vz) / (dv * sp) : 1, push = (along > 0 ? lerp(PLAYER.grip, PLAYER.accel * (1.08 - (0.62 * sp) / PLAYER.burst), along) : lerp(PLAYER.grip, PLAYER.brake, -along)) * grip, a = Math.min(push, dv / dt); this.vx += (dx / dv) * a * dt; this.vz += (dz / dv) * a * dt; }
+    if (dv > 1e-4) { const along = sp > 0.3 ? (dx * this.vx + dz * this.vz) / (dv * sp) : 1, push = (along > 0 ? lerp(PLAYER.grip, PLAYER.accel * (1.08 - (0.62 * sp) / PLAYER.burst), along) : lerp(PLAYER.grip, PLAYER.brake, -along)) * grip * (this.human ? PLAYER.nimble : 1), a = Math.min(push, dv / dt); this.vx += (dx / dv) * a * dt; this.vz += (dz / dv) * a * dt; }
     if (this.face) this.yaw = turnTo(this.yaw, yawOf(this.face.x - this.x, this.face.z - this.z), 9 * dt); else if (sp > 0.5 || hyp(this.wx, this.wz) > 0.2) { const d = hyp(this.wx, this.wz) > 0.2 ? yawOf(this.wx, this.wz) : yawOf(this.vx, this.vz); this.yaw = turnTo(this.yaw, d, (own ? 15 : 12) * dt); } else if (!own) this.yaw = turnTo(this.yaw, yawOf(match.ball.pos.x - this.x, match.ball.pos.z - this.z), 5 * dt);
   }
   brake(dt, a) { const s = this.speed; if (s > 1e-3) { const f = Math.max(0, s - a * dt) / s; this.vx *= f; this.vz *= f; } }

@@ -31,6 +31,8 @@ It runs in the browser on a computer, phone or tablet. There is nothing to insta
 
 Hold shoot while the ball is in the air to volley it, head it or, facing away from goal, try an overhead kick.
 
+When your goalkeeper has the ball, he waits for you. Point at a team-mate, then press pass to throw it to him or lob to throw it long.
+
 Two can share a keyboard. Player one moves with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and plays with <kbd>F</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>T</kbd> and <kbd>Shift</kbd>; player two has the arrows, <kbd>K</kbd> <kbd>L</kbd> <kbd>O</kbd> <kbd>I</kbd> and the right <kbd>Shift</kbd>. Every key can be changed in the settings.
 
 ## What there is to play
@@ -58,7 +60,7 @@ Needs [Node.js](https://nodejs.org) 22 or newer.
 ```sh
 npm install
 npm run dev      # http://localhost:5190, built afresh on every reload
-npm test         # physics and frame-rate tests
+npm test         # physics, goals, passing, ball control and frame-rate tests
 npm run bench    # plays computer-against-computer matches and reports how they went
 npm run build    # writes dist/, where index.html is the whole game in one file
 npm run deploy   # builds and updates the public link

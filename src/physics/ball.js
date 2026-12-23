@@ -23,13 +23,13 @@ export class Ball {
     this.pos = { x: 0, y: 0, z: 0 }; this.vel = { x: 0, y: 0, z: 0 }; this.w = { x: 0, y: 0, z: 0 }; this.q = { x: 0, y: 0, z: 0, w: 1 };
     this.j = { x: 0, y: 0, z: 0 };              // last contact impulse (N s), so whatever was hit can take the reaction
     this.n = { x: 0, y: 1, z: 0 };
-    this.onContact = null; this.grounded = true; this.airTime = 0; this.squash = 0; this.squashDir = { x: 0, y: 1, z: 0 };
+    this.onContact = null; this.jumped = true; this.grounded = true; this.airTime = 0; this.squash = 0; this.squashDir = { x: 0, y: 1, z: 0 };
     this.setSpec(spec); this.pos.y = this.r;
   }
   setSpec(S) { this.S = S; this.r = S.r; this.m = S.m; this.I = (2 / 3) * S.m * S.r * S.r; this.pos.y = Math.max(this.pos.y, S.r); }
   get speed() { const v = this.vel; return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
   place(x, z, y = this.r) {
-    this.pos.x = x; this.pos.y = y; this.pos.z = z; this.airTime = 0; this.squash = 0; this.grounded = y <= this.r + 1e-3;
+    this.jumped = true; this.pos.x = x; this.pos.y = y; this.pos.z = z; this.airTime = 0; this.squash = 0; this.grounded = y <= this.r + 1e-3;
     this.vel.x = this.vel.y = this.vel.z = 0; this.w.x = this.w.y = this.w.z = 0;
   }
   /** Impulse (N s) at an offset from the centre: changes both velocity and spin. */

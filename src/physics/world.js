@@ -37,7 +37,7 @@ export class World {
     this.ball = new Ball(); this.nets = [new Net(-FIELD.hx, -1), new Net(FIELD.hx, 1)]; this.frames = [goalFrame(-1), goalFrame(1)];
     this.boards = BOARDS; this.rigid = new Rigid(); this.rigid.boards = BOARDS; this.rigid.posts = [...this.frames[0], ...this.frames[1]].filter((c) => c.main);
     this.limbs = null;                          // (dt, alpha) => void : animated limbs against the ball
-    this.onPost = this.onNet = this.onBoard = this.onProp = null; this.netCool = 0; this.shake = [0, 0]; this.frozen = false;
+    this.onPost = this.onNet = this.onBoard = this.onProp = this.onLine = null; this.was = { x: 0, y: 0, z: 0 }; this.netCool = 0; this.shake = [0, 0]; this.frozen = false;
     this.bounds = { x: FIELD.hx + 9, zn: -(FIELD.hz + 7), zp: FIELD.hz + 6 };
   }
   /** About 240 steps a second. The whole of dt is always used up, so slow motion stays as smooth as full speed. */
@@ -47,7 +47,7 @@ export class World {
     for (let i = 0; i < 2; i++) this.shake[i] *= Math.exp(-7 * dt);
   }
   sub(h, alpha = 1) {
-    if (!this.frozen) this.ballStep(h, alpha);
+    if (!this.frozen) this.ballStep(h, alpha); else this.ball.jumped = true;
     if (this.rigid.bodies.length) { this.rigid.step(h); if (!this.frozen) { const j = this.rigid.ball(this.ball); if (j > 0.8) { this.ball.hit('prop', j, this.ball.n.x, this.ball.n.y, this.ball.n.z); if (this.onProp) this.onProp(this.rigid.ballHit, j); } } }
   }
   ballStep(h, alpha) {
@@ -56,10 +56,17 @@ export class World {
       this._split = true; for (let i = 0; i < 3; i++) this.ballStep(h / 3, alpha); this._split = false; return;
     }
     const k = Math.max(1, Math.ceil((b.speed * h) / 0.045)), hh = h / k;
-    for (let i = 0; i < k; i++) { b.step(hh); this.solids(b); }
+    for (let i = 0; i < k; i++) { b.step(hh); this.solids(b); this.line(b); }
     if (this.limbs) this.limbs(h, alpha);
     this.netCool -= h;
     for (const net of this.nets) { const j = net.step(h, b); if (j > 1.2 && this.onNet && this.netCool <= 0) { this.netCool = 0.35; this.onNet(net, j); } }
+  }
+  /** The linesman. Speaks up only when the whole ball crosses the goal line from the pitch side, between the posts and under the bar:
+   *  a ball that drops behind the net, squeezes in from the side or is thrown back from the stands is no goal, wherever it lies. */
+  line(b) {
+    const p = b.pos, w = this.was, L = FIELD.hx + b.r, s = p.x < 0 ? -1 : 1, from = w.x * s, to = p.x * s;
+    if (!b.jumped && from <= L && to > L) { const k = (L - from) / (to - from), y = w.y + (p.y - w.y) * k, z = w.z + (p.z - w.z) * k; if (this.onLine && y < GOAL.h && Math.abs(z) < GOAL.hw) this.onLine(s, y, z); }
+    b.jumped = false; w.x = p.x; w.y = p.y; w.z = p.z;
   }
   solids(b) {
     const p = b.pos, ax = Math.abs(p.x), r = b.r;

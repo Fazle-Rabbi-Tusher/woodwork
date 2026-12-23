@@ -1,5 +1,7 @@
 // World units are metres, seconds and kilograms. The dolls are 1.5 m tall in this world.
-export const FIELD = { hx: 12.6, hz: 7.8, cut: 2.2, boardH: 0.62, boardT: 0.08, circle: 2.5, boxD: 4.2 };
+export const FIELD = { hx: 14.6, hz: 9, cut: 2.4, boardH: 0.62, boardT: 0.08, circle: 2.8, boxD: 4.6 };
+/** Stands, props and practice set-ups were first measured on a 25.2 x 15.6 m pitch. This is how much further out the lines are now. */
+export const OUT = { x: FIELD.hx - 12.6, z: FIELD.hz - 7.8 };
 export const GOAL = { hw: 2.35, h: 2.15, depth: 1.45, topDepth: 0.8, post: 0.062 };
 
 /** What the ball rolls and bounces on. e0/e1 = rebound at soft/hard impact, slide = friction under a sliding doll. */
@@ -19,5 +21,5 @@ export const BALLS = {
 /** Live physics environment: arenas and the Tinker table change it. */
 export const PHY = { g: 9.81, air: 1.2, spinDecay: 0.16, surf: SURFACES.felt, ball: BALLS.leather, boardE: 0.7, boardMu: 0.28, postE: 0.74, postMu: 0.25 };
 
-export const PLAYER = { mass: 42, r: 0.27, height: 1.5, run: 5.4, jog: 3.6, burst: 8.3, accel: 21, brake: 27, grip: 24 };
+export const PLAYER = { mass: 42, r: 0.27, height: 1.5, run: 5.4, jog: 3.6, burst: 8.3, accel: 21, brake: 27, grip: 24, nimble: 1.22 };      // nimble: how much harder a doll pushes off while a person steers it
 export const MATCH = { time: 90, goalsToWin: 3 };
