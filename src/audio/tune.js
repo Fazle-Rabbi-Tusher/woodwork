@@ -1,0 +1,30 @@
+// The band: marimba, bass, brushes and a tin whistle, written for this game and played by a small sequencer.
+import { clamp, rng } from '../core/math.js';
+
+const R = rng(31), hz = (m) => 440 * 2 ** ((m - 69) / 12);
+// Two songs of eight bars. ch: root and chord tones; lead: [eighth, midi, length in eighths] per bar.
+const SONG = {
+  bench: { bpm: 104, swing: 0.16, ch: [[41, 53, 57, 60, 65], [38, 50, 57, 62, 65], [46, 53, 58, 62, 65], [36, 52, 55, 60, 64], [41, 53, 57, 60, 65], [45, 52, 57, 61, 64], [43, 50, 55, 58, 65], [36, 48, 55, 58, 64]],
+    lead: [[[0, 72, 1], [1, 69, 1], [2, 72, 1], [3, 74, 2], [5, 72, 1], [6, 69, 2]], [[0, 65, 1], [1, 69, 1], [2, 74, 3], [6, 72, 1], [7, 69, 1]], [[0, 70, 1], [1, 74, 1], [2, 77, 2], [4, 74, 1], [5, 70, 1], [6, 67, 2]], [[0, 67, 3], [4, 64, 1], [5, 67, 1], [6, 70, 2]], [[0, 72, 1], [1, 69, 1], [2, 72, 1], [3, 77, 2], [5, 76, 1], [6, 74, 2]], [[0, 73, 2], [2, 76, 1], [3, 73, 1], [4, 69, 3]], [[0, 70, 1], [1, 69, 1], [2, 67, 1], [3, 70, 2], [5, 74, 1], [6, 70, 2]], [[0, 69, 1], [1, 67, 1], [2, 64, 1], [3, 65, 4]]] },
+  match: { bpm: 132, swing: 0.08, ch: [[38, 50, 53, 57, 62], [38, 50, 53, 57, 62], [46, 53, 58, 62, 65], [48, 52, 55, 60, 64], [38, 50, 53, 57, 62], [41, 53, 57, 60, 65], [43, 50, 55, 58, 62], [45, 52, 57, 61, 64]],
+    lead: [[[0, 74, 1], [2, 74, 1], [3, 77, 1], [4, 76, 1], [6, 72, 2]], [[0, 74, 1], [2, 69, 1], [3, 72, 1], [4, 74, 3]], [[0, 77, 1], [2, 77, 1], [3, 79, 1], [4, 77, 1], [6, 74, 2]], [[0, 76, 2], [2, 72, 2], [4, 67, 3]], [[0, 74, 1], [2, 74, 1], [3, 77, 1], [4, 81, 1], [6, 79, 2]], [[0, 77, 2], [2, 76, 1], [3, 72, 1], [4, 69, 3]], [[0, 70, 1], [1, 74, 1], [2, 79, 1], [3, 77, 1], [4, 74, 1], [6, 70, 2]], [[0, 73, 1], [1, 76, 1], [2, 73, 1], [3, 69, 1], [4, 76, 3]]] },
+};
+const RIFF = { bench: [1, 0, 3, 0, 2, 4, 0, 3, 0, 2, 3, 0, 4, 0, 2, 3], match: [1, 3, 0, 2, 4, 0, 3, 0, 1, 3, 0, 4, 2, 0, 3, 2] }, BASS = { bench: [0, 6, 8, 14], match: [0, 3, 6, 8, 11, 14] };
+export class Tune {
+  constructor(a) { this.a = a; this.song = null; this.step = 0; this.next = 0; this.heat = 0; this.rush = 0; const c = a.ctx; this.lead = c.createGain(); this.lead.gain.value = 1; this.lead.connect(a.music); const s = c.createGain(); s.gain.value = 0.35; a.music.connect(s); s.connect(a.room); }
+  play(name) { if (this.song === name) return; this.song = name; this.step = 0; this.next = this.a.ctx.currentTime + 0.12; }
+  stop() { this.song = null; }
+  bar(m, v, t, d = 0.3) { this.a.wood(hz(m), v, { t, modes: [1, 3.98, 9.6], tilt: 0.3, decay: d, click: 0.22, cf: 1700, to: this.a.music, pan: (m - 62) / 40 }); }
+  bass(m, v, t, d) { const c = this.a.ctx, s = c.createOscillator(), f = c.createBiquadFilter(); s.type = 'triangle'; s.frequency.setValueAtTime(hz(m) * 1.03, t); s.frequency.exponentialRampToValueAtTime(hz(m), t + 0.03); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.16); s.connect(f); this.a.env(f, v, 0.006, d, t).connect(this.a.music); s.start(t); s.stop(t + d + 0.05); this.a.hiss(1500, 1, v * 0.12, 0.001, 0.012, { t, to: this.a.music }); }
+  tin(m, v, t, d) { const c = this.a.ctx, s = c.createOscillator(), h = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f = hz(m); s.type = 'sine'; h.type = 'triangle'; s.frequency.setValueAtTime(f * 0.97, t); s.frequency.linearRampToValueAtTime(f, t + 0.03); h.frequency.value = f * 2; l.frequency.value = 5.6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.008, t + Math.min(0.3, d)); l.connect(lg); lg.connect(s.frequency); const hg = c.createGain(); hg.gain.value = 0.12; h.connect(hg); hg.connect(g); s.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.025); g.gain.setValueAtTime(v * 0.85, t + Math.max(0.03, d - 0.06)); g.gain.linearRampToValueAtTime(0.0001, t + d); g.connect(this.lead); for (const o of [s, h, l]) { o.start(t); o.stop(t + d + 0.03); } this.a.hiss(f * 2, 3, v * 0.35, 0.01, 0.05, { t, to: this.lead }); }
+  /** A short flourish over a goal, major for the blues, a cheeky turn for the reds. */
+  sting(team) { const t = this.a.ctx.currentTime + 0.05, N = team ? [62, 65, 69, 74, 77, 81] : [65, 69, 72, 77, 81, 84]; N.forEach((m, i) => { this.bar(m, 0.34, t + i * 0.075, 0.5); this.bar(m - 12, 0.2, t + i * 0.075, 0.5); }); for (let i = 0; i < 8; i++) this.bar(N[5] - (i % 2 ? 0 : 5), 0.2, t + 0.5 + i * 0.06, 0.25); this.tin(N[5], 0.09, t + 0.5, 0.7); }
+  update() {
+    if (!this.song) return; const c = this.a.ctx, S = SONG[this.song]; if (this.next < c.currentTime - 0.4) this.next = c.currentTime + 0.05;
+    while (this.next < c.currentTime + 0.18) { const spb = 60 / (S.bpm * (1 + this.rush * 0.12)) / 4, i = this.step, s16 = i % 16, bar = ((i / 16) | 0) % 8, turn = ((i / 128) | 0) % 4, C = S.ch[bar], t = this.next + (s16 % 2 ? spb * S.swing : 0), hot = this.song === 'match' ? this.heat : 0.5, h = () => (R() - 0.5) * 0.006;
+      const r = RIFF[this.song][s16]; if (r && (this.song === 'bench' || hot > 0.15 || s16 % 4 === 0)) this.bar(C[r] + (turn === 2 && s16 > 7 ? 12 : 0), (s16 % 4 ? 0.085 : 0.12) * (0.7 + 0.5 * hot), t + h(), 0.24);
+      const bi = BASS[this.song].indexOf(s16); if (bi >= 0) this.bass(C[0] + (bi === 2 ? 7 : bi === 4 ? 12 : 0) - (C[0] > 45 ? 12 : 0), 0.3, t + h(), spb * 2.6); if (s16 % 4 === 2 || (hot > 0.4 && s16 % 2 === 1)) this.a.hiss(6500, 0.8, s16 % 4 === 2 ? 0.05 : 0.022, 0.004, 0.05, { t: t + h(), to: this.a.music }); if (s16 === 4 || s16 === 12) { this.a.hiss(1900, 0.7, 0.07 + 0.05 * hot, 0.002, 0.09, { t, to: this.a.music }); if (hot > 0.6) this.a.wood(1100, 0.05, { t, decay: 0.05, to: this.a.music }); } if (s16 === 0 || (s16 === 10 && hot > 0.3)) this.a.thump(105, 46, 0.26, 0.12, { t, out: this.a.out(0, this.a.music) });
+      const sings = this.song === 'bench' ? turn !== 0 : hot > 0.45 || turn === 3; if (sings && s16 % 2 === 0) for (const [e, m, l] of S.lead[bar]) if (e === s16 / 2) { if (this.song === 'bench' && turn === 1) this.bar(m, 0.16, t, 0.5); else this.tin(m, 0.055 + 0.03 * clamp(hot), t, l * 2 * spb * 0.92); }
+      this.next += spb; this.step++; }
+  }
+}

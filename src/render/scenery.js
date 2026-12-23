@@ -1,0 +1,102 @@
+// What stands behind the pitch: painted backdrops, light patterns, tools on the wall, flags, curtains, floodlights and felt fibres.
+import * as THREE from 'three';
+import { FIELD } from '../config.js';
+import { KIND, mat } from './geo.js';
+import { patch } from './materials.js';
+import { canvas, rounded, tex } from './textures.js';
+import { TAU, lerp, rng } from '../core/math.js';
+
+const W = KIND.wood, M = KIND.metal, F = KIND.fibre, S = KIND.solid, PT = KIND.paint, T = (m, ...a) => m.clone().multiply(mat(...a));
+export const WALL = { w: 132, h: 26, y0: -1, z: -34 };
+
+/** Painted wall, 20 px per metre. x runs -66..66, y runs from the bench top upwards. */
+export function backdrop(kind) {
+  const K = 20, cw = WALL.w * K, ch = WALL.h * K, [c, g] = canvas(cw, ch), r = rng(12), X = (x) => (x + WALL.w / 2) * K, Y = (y) => ch - (y - WALL.y0) * K, R = (col, x, y, w, h, q = 0) => { g.fillStyle = col; g.beginPath(); rounded(g, X(x), Y(y + h), w * K, h * K, q * K); g.fill(); };
+  const lin = (y0, y1, ...st) => { const q = g.createLinearGradient(0, Y(y1), 0, Y(y0)); st.forEach(([t, col]) => q.addColorStop(t, col)); return q; }, glow = (x, y, rad, col, a) => { const q = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), rad * K); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.globalAlpha = a; g.fillStyle = q; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; };
+  const cloud = (x, y, s, col) => { for (let i = 0; i < 11; i++) { g.fillStyle = col; g.beginPath(); g.ellipse(X(x + r.range(-2.4, 2.4) * s), Y(y + r.range(-0.3, 0.75) * s), r.range(0.7, 1.7) * s * K, r.range(0.5, 1.0) * s * K, 0, 0, TAU); g.fill(); } };
+  const tree = (x, y, s, cols) => { g.fillStyle = '#4c3626'; g.fillRect(X(x) - 0.16 * s * K, Y(y + 2 * s), 0.32 * s * K, 2.2 * s * K); for (let i = 0; i < 46; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 1.7 * s, yy = y + 3 * s + Math.sin(a) * d * 0.8; g.fillStyle = cols[Math.min(cols.length - 1, Math.floor(((yy - y - 1.4 * s) / (3.2 * s)) * cols.length + r() * 0.8))] || cols[0]; g.beginPath(); g.ellipse(X(x + Math.cos(a) * d), Y(yy), r.range(0.35, 0.75) * s * K, r.range(0.3, 0.6) * s * K, 0, 0, TAU); g.fill(); } };
+  if (kind === 'bench') {
+    g.fillStyle = lin(0, 24, [0, '#1d3a3f'], [0.55, '#2c5557'], [1, '#33605c']); g.fillRect(0, 0, cw, ch); for (let x = -66; x < 66; x += 2.6) { g.fillStyle = `rgba(${r() < 0.5 ? '8,20,24' : '150,200,190'},${0.05 + r() * 0.06})`; g.fillRect(X(x), 0, 2.6 * K, ch); g.fillStyle = 'rgba(6,16,18,.65)'; g.fillRect(X(x), 0, 3, ch); g.fillStyle = 'rgba(190,230,215,.12)'; g.fillRect(X(x) + 3, 0, 2, ch); }
+    // dusk in the window
+    const wx = 14, ww = 22, wy = 2.6, wh = 13; R('#16292c', wx - 1, wy - 1, ww + 2, wh + 2, 0.3); g.save(); g.beginPath(); g.rect(X(wx), Y(wy + wh), ww * K, wh * K); g.clip(); g.fillStyle = lin(wy, wy + wh, [0, '#5f7fc4'], [0.32, '#b893c8'], [0.6, '#ff9f7a'], [0.82, '#ffcf7d'], [1, '#ffe2a0']); g.fillRect(0, 0, cw, ch); glow(wx + 6, wy + 3.4, 8, 'rgba(255,236,170,1)', 1); for (let i = 0; i < 6; i++) cloud(wx + r() * ww, wy + 6 + r() * 5.4, r.range(0.8, 1.5), r.pick(['rgba(255,176,150,.6)', 'rgba(255,214,170,.65)', 'rgba(196,150,204,.55)']));
+    for (let x = wx - 1; x < wx + ww; x += r.range(2, 4.4)) { const h = r.range(1.4, 4.2), w = r.range(1.8, 3.4); R('#3b3a63', x, wy, w, h); g.fillStyle = '#4b4270'; g.beginPath(); g.moveTo(X(x - 0.2), Y(wy + h)); g.lineTo(X(x + w / 2), Y(wy + h + r.range(0.6, 1.3))); g.lineTo(X(x + w + 0.2), Y(wy + h)); g.fill(); for (let k = 0; k < 5; k++) if (r() < 0.6) R('#ffd98a', x + r.range(0.2, w - 0.6), wy + r.range(0.4, Math.max(0.5, h - 0.7)), 0.3, 0.42); } g.restore();
+    // pegboard with the outline of every tool
+    R('#6d4a2c', -31.5, 3.4, 37, 15.5, 0.3); R('#b98a55', -31, 3.9, 36, 14.6, 0.2); glow(-13, 8, 15, 'rgba(255,214,140,1)', 0.35); g.fillStyle = 'rgba(70,40,20,.55)'; for (let y = 4.6; y < 18; y += 0.8) for (let x = -30.4; x < 4.6; x += 0.8) { g.beginPath(); g.arc(X(x), Y(y), 2.3, 0, TAU); g.fill(); }
+  } else if (kind === 'sill') {
+    g.fillStyle = lin(4, 24, [0, '#3f94dd'], [0.6, '#8ecbf0'], [1, '#e4f3ee']); g.fillRect(0, 0, cw, ch); glow(-24, 15, 16, 'rgba(255,250,215,1)', 0.9); for (let i = 0; i < 13; i++) cloud(-62 + i * 10 + r() * 4, 9.5 + r() * 6, r.range(1.3, 2.7), 'rgba(255,255,255,.62)');
+    for (const [y, a, col] of [[6.4, 1.5, '#9cc7b2'], [5.2, 1.3, '#83b98c'], [4.0, 1.0, '#6fae63']]) { g.fillStyle = col; g.beginPath(); g.moveTo(0, ch); for (let x = -66; x <= 66; x += 1) g.lineTo(X(x), Y(y + Math.sin(x * 0.11 + y) * a + Math.sin(x * 0.31 + y * 3) * a * 0.3)); g.lineTo(cw, ch); g.fill(); }
+    for (const [x, w, h, wall, roof] of [[-41, 5, 3.4, '#f4dfb4', '#cf6a3e'], [-7, 6, 3.7, '#f7ead0', '#b9502f'], [17, 5, 3.2, '#e9c9a0', '#d57943'], [43, 6, 3.6, '#f2dcb8', '#c05c36']]) { R(wall, x, 3.4, w, h); g.fillStyle = roof; g.beginPath(); g.moveTo(X(x - 0.5), Y(3.4 + h)); g.lineTo(X(x + w / 2), Y(5.4 + h)); g.lineTo(X(x + w + 0.5), Y(3.4 + h)); g.fill(); for (let k = 0; k < 3; k++) R('#5f86a0', x + 0.7 + k * (w / 3), 4.6, 0.8, 1.1, 0.1); }
+    for (let x = -64; x < 66; x += r.range(4, 8)) tree(x, 2.4 + r(), r.range(0.9, 1.7), ['#2f6a38', '#3f8744', '#5ba64c', '#86c55c']); for (let x = -66; x < 66; x += 1.1) { g.fillStyle = r.pick(['#3c7a3c', '#4f9446', '#356c39']); g.beginPath(); g.ellipse(X(x), Y(1.9 + r() * 0.8), r.range(1, 1.8) * K, r.range(0.9, 1.6) * K, 0, 0, TAU); g.fill(); } for (let i = 0; i < 260; i++) { g.fillStyle = r.pick(['#f6698c', '#ffd24d', '#ffffff', '#f79a4b', '#c77bdc']); g.beginPath(); g.arc(X(r.range(-66, 66)), Y(1.2 + r() * 2.2), r.range(1.6, 4.4), 0, TAU); g.fill(); }
+  } else {
+    g.fillStyle = lin(0, 24, [0, '#121935'], [0.6, '#262a52'], [1, '#3b3153']); g.fillRect(0, 0, cw, ch); for (let x = -66; x < 66; x += 3.2) { g.fillStyle = `rgba(${r() < 0.5 ? '6,8,20' : '140,140,220'},${0.05 + r() * 0.07})`; g.fillRect(X(x), 0, 3.2 * K, ch); g.fillStyle = 'rgba(5,6,16,.7)'; g.fillRect(X(x), 0, 3, ch); }
+    for (const s of [-1, 1]) { g.strokeStyle = '#4b3636'; g.lineWidth = 1.5 * K; g.beginPath(); g.moveTo(X(s * 50), Y(0)); g.lineTo(X(s * 8), Y(25)); g.stroke(); g.strokeStyle = 'rgba(255,190,130,.16)'; g.lineWidth = 0.18 * K; g.beginPath(); g.moveTo(X(s * 49.3), Y(0)); g.lineTo(X(s * 7.3), Y(25)); g.stroke(); }
+    const mx = 15, my = 9.2; g.fillStyle = '#5b433c'; g.beginPath(); g.arc(X(mx), Y(my), 6.1 * K, 0, TAU); g.fill(); g.save(); g.beginPath(); g.arc(X(mx), Y(my), 5.4 * K, 0, TAU); g.clip(); g.fillStyle = lin(my - 5.4, my + 5.4, [0, '#122457'], [0.6, '#2d4d96'], [1, '#6f8fd0']); g.fillRect(0, 0, cw, ch); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,240,${r()})`; g.beginPath(); g.arc(X(mx + r.range(-5.4, 5.4)), Y(my + r.range(-3, 5.4)), r.range(0.8, 2.6), 0, TAU); g.fill(); } glow(mx + 1.6, my + 1.4, 5, 'rgba(210,226,255,1)', 0.75); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(X(mx + 1.6), Y(my + 1.4), 1.75 * K, 0, TAU); g.fill(); g.fillStyle = 'rgba(214,214,226,.7)'; for (const [a, b, q] of [[-0.6, 0.4, 0.4], [0.5, -0.5, 0.55], [0.3, 0.8, 0.26]]) { g.beginPath(); g.arc(X(mx + 1.6 + a), Y(my + 1.4 + b), q * K, 0, TAU); g.fill(); } for (let x = mx - 7; x < mx + 7; x += r.range(1.4, 2.6)) { g.fillStyle = '#0d1636'; g.fillRect(X(x), Y(my - 4.4 + r.range(0, 2.2)), 2.7 * K, 9 * K); } g.restore(); g.fillStyle = '#5b433c'; g.fillRect(X(mx - 0.22), Y(my + 5.6), 0.44 * K, 11.2 * K); g.fillRect(X(mx - 5.6), Y(my + 0.22), 11.2 * K, 0.44 * K);
+    for (let i = 0; i < 44; i++) { const x = r.range(-60, 60), y = r.range(4, 15); g.fillStyle = `rgba(200,255,190,${0.25 + r() * 0.5})`; g.save(); g.translate(X(x), Y(y)); g.rotate(r() * 3); g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? 2.6 : 6.4, a = (k / 10) * TAU; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.restore(); } for (let x = -60; x < 60; x += r.range(4, 9)) { const w = r.range(3, 6), h = r.range(2, 5.4); R(r.pick(['#4d3a44', '#3b3a5a', '#5a4238', '#33405f']), x, 0, w, h, 0.15); R('rgba(0,0,10,.3)', x, h - 0.5, w, 0.5); }
+  }
+  return tex(c);
+}
+
+/** Gaussian blur of a w by h sheet, s texels wide. */
+function soften(a, w, h, s) {
+  const R = Math.ceil(s * 2.6), n = 2 * R + 1, K = new Float32Array(n), mid = new Float32Array(w * h), out = new Float32Array(w * h), line = new Float32Array(w + 2 * R); let t = 0; for (let i = 0; i < n; i++) t += K[i] = Math.exp(-0.5 * ((i - R) / s) ** 2); for (let i = 0; i < n; i++) K[i] /= t;
+  for (let y = 0, o = 0; y < h; y++) { line.fill(a[o], 0, R); line.set(a.subarray(o, o + w), R); line.fill(a[o + w - 1], R + w); for (let x = 0; x < w; x++) { let q = 0; for (let k = 0; k < n; k++) q += line[x + k] * K[k]; mid[o++] = q; } }
+  for (let y = 0; y < h; y++) for (let k = 0; k < n; k++) { const c = K[k]; let q = Math.min(h - 1, Math.max(0, y + k - R)) * w; for (let x = 0, o = y * w; x < w; x++) out[o++] += mid[q++] * c; } return out;
+}
+/** What the light passes through on its way to the pitch: flags, window bars, leaves. White = lit. `at(x,z)` maps a spot on the pitch to a pixel. Each layer is one colour, drawn sharp and softened in one go: blurring shape by shape takes seconds, and some phones cannot blur while they paint. */
+export function cookie(kind, matrix) {
+  const n = 512, [c, g] = canvas(n, n), r = rng(41), v = new THREE.Vector4(), at = (x, z) => { v.set(x, 0, z, 1).applyMatrix4(matrix); return [(v.x / v.w) * n, (1 - v.y / v.w) * n]; }, im = g.createImageData(n, n), D = im.data; let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  const ink = (a) => (g.fillStyle = `rgba(0,0,0,${a})`), base = (R, G, B) => { for (let i = 0; i < D.length; i += 4) { D[i] = R; D[i + 1] = G; D[i + 2] = B; D[i + 3] = 255; } };
+  const layer = (R, G, B, s, draw) => {
+    g.clearRect(0, 0, n, n); x0 = y0 = n; x1 = y1 = 0; draw(); const m = Math.ceil(s * 2.6) + 2; x0 = Math.max(0, Math.floor(x0) - m); y0 = Math.max(0, Math.floor(y0) - m); const w = Math.min(n, Math.ceil(x1) + m) - x0, h = Math.min(n, Math.ceil(y1) + m) - y0; if (w < 1 || h < 1) return;
+    const q = g.getImageData(x0, y0, w, h).data, a = new Float32Array(w * h); for (let i = 0; i < a.length; i++) a[i] = q[i * 4 + 3] / 255; const f = soften(a, w, h, s); for (let y = 0, i = 0; y < h; y++) for (let x = 0, o = ((y0 + y) * n + x0) * 4; x < w; x++, i++, o += 4) { const k = f[i]; D[o] += (R - D[o]) * k; D[o + 1] += (G - D[o + 1]) * k; D[o + 2] += (B - D[o + 2]) * k; }
+  };
+  const poly = (pts) => { g.beginPath(); for (const [x, z] of pts) { const [u, v] = at(x, z); g.lineTo(u, v); x0 = Math.min(x0, u); y0 = Math.min(y0, v); x1 = Math.max(x1, u); y1 = Math.max(y1, v); } g.closePath(); g.fill(); }, bar = (x0, z0, x1, z1, w) => { const l = Math.hypot(x1 - x0, z1 - z0), nx = (-(z1 - z0) / l) * w, nz = ((x1 - x0) / l) * w; poly([[x0 + nx, z0 + nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], [x0 - nx, z0 - nz]]); };
+  const oval = (cx, cz, rx, rz) => poly(Array.from({ length: 40 }, (_, i) => [cx + Math.cos((i / 40) * TAU) * rx, cz + Math.sin((i / 40) * TAU) * rz])), leaves = (cx, cz, R0, k) => { for (let i = 0; i < k; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R0, x = cx + Math.cos(a) * d * 1.3, z = cz + Math.sin(a) * d * 0.8, t = r() * TAU, s = r.range(0.35, 0.85), dx = Math.cos(t) * s, dz = Math.sin(t) * s; ink(r.range(0.45, 0.85)); poly([[x - dx, z - dz], [x - dz * 0.42, z + dx * 0.42], [x + dx, z + dz], [x + dz * 0.42, z - dx * 0.42]]); } };
+  if (kind === 'bench') {
+    base(59, 49, 72); layer(255, 240, 215, 11, () => { ink(0.72); poly([[-30, -10], [30, -10], [30, -24], [-30, -24]]); });
+    for (const odd of [0, 1]) layer(255, 255, 255, 2, () => { ink(1); for (const [i, x] of [-20.6, -11.3, -2, 7.3].entries()) for (const [j, [z0, z1]] of [[-8.6, -2.1], [-1.75, 4.9]].entries()) { if ((i + j) % 2 !== odd) continue; const q = (z) => x - z * 0.42; poly([[q(z0), z0], [q(z0) + 8.75, z0], [q(z1) + 8.75, z1], [q(z1), z1]]); } });
+    layer(64, 52, 76, 1.25, () => { leaves(-9.5, -4.6, 3.6, 78); leaves(9.4, 1.6, 3.3, 62); leaves(1.6, -6.6, 2.4, 30); leaves(-3.4, 5.0, 3.4, 60); });
+    layer(30, 26, 46, 1.5, () => { for (const [z0, z1, sag] of [[-6.4, -4.2, 1.5], [1.6, 3.4, 1.6]]) { const P = (t) => [lerp(-15, 15, t), lerp(z0, z1, t) + sag * 4 * t * (1 - t)]; ink(0.6); for (let i = 0; i < 24; i++) bar(...P(i / 24), ...P((i + 1) / 24), 0.05); ink(0.62); for (let i = 0; i < 17; i++) { const [x, z] = P((i + 0.5) / 17); poly([[x - 0.5, z], [x + 0.5, z + 0.04], [x - 1.0, z - 1.05]]); } } });
+  } else if (kind === 'sill') {
+    base(255, 255, 255); layer(20, 34, 84, 1.25, () => { ink(0.72); for (const x of [-22, -12.5, -3, 6.5]) bar(x, -11, x + 20, 11, 0.42); for (const z of [-5.4, 4.6]) bar(-22, z, 22, z, 0.34); });
+    layer(16, 40, 58, 1.25, () => { leaves(-11, -5.4, 4.4, 130); leaves(9.6, -1.2, 3.2, 74); leaves(-4.5, 6, 3.8, 90); leaves(1.5, -2.2, 1.7, 18); });
+  } else {
+    base(43, 49, 80); layer(255, 255, 255, 4.5, () => { ink(1); oval(0, 0.2, 11.8, 7.4); }); layer(34, 40, 68, 1.5, () => { ink(0.86); bar(9, -9, -9, 9, 0.3); bar(-15, 0.4, 15, 0.4, 0.26); leaves(8.5, -4.6, 2.8, 56); });
+  }
+  g.putImageData(im, 0, 0); return tex(c, { srgb: false });
+}
+
+const plate = (b, m, pts, d, o) => { const n = pts.length, F1 = [], B1 = []; for (const [x, y] of pts) { F1.push([x, y, d / 2]); B1.push([x, y, -d / 2]); } let cx = 0, cy = 0; for (const p of pts) { cx += p[0] / n; cy += p[1] / n; } const ring = (P) => [...P, P[0]]; b.grid([ring(P0(F1, cx, cy, d / 2)), ring(F1)], { m, ...o, flip: true }); b.grid([ring(P0(B1, cx, cy, -d / 2)), ring(B1)], { m, ...o }); const Fr = ring(F1), Br = ring(B1); for (let i = 0; i < n; i++) b.grid([[Fr[i], Fr[i + 1]], [Br[i], Br[i + 1]]], { m, ...o, wrap: false, flip: true }); }, P0 = (P, x, y, z) => P.map(() => [x, y, z]);
+export const HANG = {
+  saw(b, m) { plate(b, T(m, 0, 0, 0), [[-4.6, 0.35], [2.2, 1.35], [2.2, -1.25], [-4.6, -0.45]], 0.09, { kind: M, color: '#d3d9de' }); const teeth = []; for (let i = 0; i <= 34; i++) teeth.push([lerp(2.2, -4.6, i / 34), lerp(-1.25, -0.45, i / 34) - (i % 2 ? 0.2 : 0)]); for (let i = 0; i < 34; i += 2) plate(b, m, [teeth[i], teeth[i + 1], teeth[Math.min(34, i + 2)]], 0.08, { kind: M, color: '#b7bec4' }); b.box(1.9, 2.9, 0.36, { kind: W, color: '#b06a36', bevel: 0.16, m: T(m, 3.0, 0.05, 0, 0, 0, -0.16) }); b.box(0.66, 1.3, 0.4, { kind: S, color: '#7d5533', bevel: 0.14, m: T(m, 3.05, 0.05, 0, 0, 0, -0.16) }); for (const y of [-0.8, 0.95]) b.ball(0.14, { kind: M, color: '#d9b45c', m: T(m, 2.45, y, 0.2) }); },
+  hammer(b, m, col = '#c23a2c') { b.lathe([[0, -4.6], [0.24, -4.55], [0.27, -3.9], [0.2, -2.2], [0.18, 0.2], [0, 0.25]], { kind: PT, color: col, m }); b.lathe([[0, -1.25], [0.42, -1.25], [0.44, -1.1], [0.42, -0.7], [0.28, -0.6], [0.28, 0.2], [0.34, 0.5], [0, 0.55]], { kind: M, color: '#bfc6cb', m: T(m, 0, 0.35, 0, 0, 0, Math.PI / 2) }); plate(b, T(m, -0.5, 0.35, 0), [[0, 0.3], [-1.2, -0.1], [-1.35, -0.3], [0, -0.28]], 0.5, { kind: M, color: '#bfc6cb' }); },
+  square(b, m) { b.box(0.62, 3.2, 0.36, { kind: W, color: '#8a4f2a', bevel: 0.08, m }); b.box(3.9, 0.62, 0.1, { kind: M, color: '#cfd5da', bevel: 0.03, m: T(m, 2.1, 1.28, 0) }); },
+  driver(b, m, col) { b.lathe([[0, 0], [0.2, 0.02], [0.32, 0.3], [0.33, 1.2], [0.22, 1.45], [0.26, 1.6], [0, 1.65]], { kind: PT, color: col, m, seg: 8 }); b.cyl(0.075, 0.075, -2.0, 0.05, { kind: M, color: '#cdd3d8', m }); b.box(0.24, 0.3, 0.06, { kind: M, color: '#cdd3d8', bevel: 0.02, m: T(m, 0, -2.05, 0) }); },
+  clamp(b, m, col = '#e59a16') { const p = []; for (let i = 0; i <= 14; i++) { const a = -Math.PI * 0.5 + (i / 14) * -Math.PI; p.push([Math.cos(a) * 1.0, Math.sin(a) * 1.35, 0]); } b.tube(p, 0.2, { kind: PT, color: col, m, seg: 9 }); b.cyl(0.11, 0.11, 0.5, 3.0, { kind: M, color: '#c3cacf', m: T(m, 0.1, -3.6, 0) }); b.box(1.2, 0.18, 0.18, { kind: M, color: '#c3cacf', bevel: 0.05, m: T(m, 0.1, -3.1, 0) }); b.lathe([[0, 0], [0.4, 0], [0.4, 0.14], [0, 0.16]], { kind: M, color: '#c3cacf', m: T(m, 0.1, -0.62, 0) }); },
+};
+/** Felt pennants on a string; aSway lets them flutter. */
+export function bunting(b, p0, p1, sag, n, cols) {
+  const P = [], at = (t) => [lerp(p0[0], p1[0], t), lerp(p0[1], p1[1], t) - sag * 4 * t * (1 - t), lerp(p0[2], p1[2], t)]; for (let i = 0; i <= 40; i++) P.push(at(i / 40)); b.tube(P, 0.035, { kind: F, color: '#efe2c4', seg: 5 });
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, [x, y, z] = at(t), w = (Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) / n) * 0.42, h = w * 2.1, rows = [[[x - w, y - 0.02, z], [x, y - 0.03, z], [x + w, y - 0.02, z]], [[x - w * 0.52, y - h * 0.5, z + 0.03], [x, y - h * 0.5, z + 0.06], [x + w * 0.52, y - h * 0.5, z + 0.03]], [[x - 0.02, y - h, z], [x, y - h, z], [x + 0.02, y - h, z]]], o = { kind: S, color: cols[i % cols.length], wrap: false, sway: (v) => Math.max(0, y - v.y) / h }; b.grid(rows, o); b.grid(rows, { ...o, flip: true }); }
+}
+export function curtain(b, x0, x1, y1, z, cols) {
+  const rows = []; for (let i = 0; i <= 26; i++) { const y = lerp(0.1, y1, i / 26), row = []; for (let k = 0; k <= 60; k++) { const u = k / 60, tie = Math.exp(-(((y - 4.2) / 2.6) ** 2)) * 0.42, x = lerp(x0, x1, u + (u - (x0 < 0 ? 0 : 1)) * -tie); row.push([x, y, z + Math.sin(u * 34) * 0.42 + Math.sin(u * 13 + 1) * 0.2]); } rows.push(row); }
+  for (let i = 0; i < 26; i++) for (let k = 0; k < 60; k += 5) { const c = cols[((i >> 1) + (k / 5)) % 2]; b.grid([rows[i].slice(k, k + 6), rows[i + 1].slice(k, k + 6)], { kind: S, color: c, wrap: false }); }
+}
+/** Desk lamp turned floodlight. Returns the position of the bulb. */
+export function floodlight(b, x, z, s, col = '#c8372c') {
+  const m = mat(x, 0, z), e = [s * 2.6, 5.4, -1.4], h = [-s * 1.6, 9.0, 3.0]; b.lathe([[0, 0], [2.0, 0], [2.1, 0.14], [2.0, 0.4], [0.6, 0.56], [0.32, 0.8], [0, 0.82]], { kind: PT, color: col, m, seg: 34 }); for (const o of [-0.16, 0.16]) { b.tube([[o, 0.6, 0], [e[0] + o, e[1], e[2]]], 0.11, { kind: M, color: '#dfe3e6', m, seg: 8 }); b.tube([[e[0] + o, e[1], e[2]], [h[0] + o, h[1], h[2]]], 0.11, { kind: M, color: '#dfe3e6', m, seg: 8 }); } for (const p of [e, h]) b.lathe([[0, -0.34], [0.4, -0.34], [0.42, -0.28], [0.42, 0.28], [0.4, 0.34], [0, 0.34]], { kind: PT, color: '#e9b23c', m: T(m, p[0], p[1], p[2], 0, 0, Math.PI / 2) });
+  const dir = new THREE.Vector3(-x * 0.55, -7.4, 13).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir), hm = m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(h[0], h[1], h[2]), q, new THREE.Vector3(1, 1, 1))); b.lathe([[0, 0.72], [0.34, 0.7], [0.5, 0.5], [0.62, 0.0], [1.5, -1.35], [1.62, -1.62], [1.5, -1.6], [0.5, -0.05], [0, 0.1]], { kind: PT, color: col, m: hm, seg: 34 });
+  return new THREE.Vector3(0, -1.0, 0).applyMatrix4(hm);
+}
+
+/** Loose wool standing up from the felt. Placed on a world grid around the view, so it never swims. */
+export class Nap {
+  constructor(a, b, strip, n = 230, d = 156) {
+    const cell = 0.105, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 0, 1, 0]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.instanceCount = n * d; this.x = { value: 0 };
+    const m = patch(new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), { uniforms: { uNX: this.x, uCA: { value: new THREE.Color(a) }, uCB: { value: new THREE.Color(b) } }, vertPars: `uniform float uNX; uniform vec3 uCA, uCB; varying vec3 vNap; float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }`,
+      position: `{ float id=float(gl_InstanceID), col=mod(id,${n}.), row=floor(id/${n}.); vec2 c=vec2(floor(uNX/${cell})+col-${n / 2}., row-${d / 2}.); float r1=h21(c), r2=h21(c+17.3), r3=h21(c+51.7), r4=h21(c+93.1); vec2 p=(c+vec2(r1,r2))*${cell}; float edge=step(abs(p.x),${(FIELD.hx - 0.05).toFixed(2)})*step(abs(p.y),${(FIELD.hz - 0.05).toFixed(2)})*step(abs(p.x)+abs(p.y),${(FIELD.hx + FIELD.hz - FIELD.cut - 0.1).toFixed(2)});
+        float L=(.028+.05*r3*r3)*edge, w=(.0055+.004*r4)*edge, a=r4*6.283; vec2 dir=vec2(cos(a),sin(a)); vec3 q=vec3(p.x,0.,p.y); q.xz+=vec2(1.,0.)*position.x*w+dir*position.y*L*(.55+.7*r1); q.y=position.y*L; transformed=q; float s=mod(floor(p.x/${strip.toFixed(2)}),2.); vNap=mix(uCA,uCB,s)*(.62+.55*r2)*mix(.75,1.32,position.y); }`, fragPars: 'varying vec3 vNap;', color: 'diffuseColor.rgb=vNap;' }, 'nap');
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
+  }
+}

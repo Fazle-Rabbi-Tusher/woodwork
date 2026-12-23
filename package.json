@@ -1,0 +1,29 @@
+{
+  "name": "woodwork",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Football on a carpenter's workbench, with real physics",
+  "homepage": "https://fazle-rabbi-tusher.github.io/woodwork/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fazle-Rabbi-Tusher/woodwork.git"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node build.mjs --serve",
+    "build": "node build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "bench": "node test/bench.mjs",
+    "deploy": "node deploy.mjs"
+  },
+  "dependencies": {
+    "@fontsource/alfa-slab-one": "^5.3.1",
+    "@fontsource/zilla-slab": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
